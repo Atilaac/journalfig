@@ -206,24 +206,36 @@ Maintainers only. There is no `CHANGELOG.md` — [Release
 Drafter](https://github.com/release-drafter/release-drafter) keeps a draft GitHub Release up to date as
 pull requests merge, and that draft is the changelog.
 
-1. Open the draft release and read it. It is assembled from pull request titles, so fix anything that
-   reads as an implementation note rather than a user-facing change, and check the version it resolved to
-   against the table above.
-2. Set `__version__` in `src/journalfig/__init__.py` to that number. It is the single source of truth;
-   `pyproject.toml` reads it through `[tool.hatch.version]`. Commit that alone.
-3. Tag and push:
+Nobody types a version number. The labels on the merged pull requests resolve it, and
+[`version-bump.yml`](.github/workflows/version-bump.yml) does the rest:
 
-   ```bash
-   git tag -a v0.2.0 -m "v0.2.0"
-   git push origin v0.2.0
-   ```
+1. Read the draft release. It is assembled from pull request titles, so fix any that read as an
+   implementation note rather than a user-facing change, and check the version it resolved to against the
+   table above. If the number is wrong, the labels are wrong: fix them on the merged pull requests, or add
+   a `major`, `minor` or `patch` label to force the bump.
+2. Merge a pull request carrying the `release` label, or run Version Bump by hand from the Actions tab.
+   The workflow writes the version into every file that carries one (`scripts/set_version.py`:
+   `__init__.py`, `CITATION.cff`, the `journalfigs` alias package and the notebooks' stored output) and
+   opens a `release: X.Y.Z` pull request.
+3. Merge that pull request. This is the last reversible moment: a PyPI upload can be yanked, never
+   replaced. Merging tags `vX.Y.Z` on the bump commit, publishes the draft release against that tag, and
+   starts `publish.yml` on it.
 
-4. Publish the draft release against the new tag.
+`publish.yml` verifies the tag matches `__version__`, builds, smoke-tests the wheel, and uploads to PyPI
+through Trusted Publishing. No API token is stored in the repository. Publishing the release also archives
+it on [Zenodo](https://zenodo.org), whose GitHub integration mints a DOI for each version from the
+metadata in `CITATION.cff`.
 
-`publish.yml` verifies the tag matches `__version__`, builds, and uploads to PyPI through Trusted
-Publishing. No API token is stored in the repository.
+Do not publish the draft release by hand. Publishing it before the bump commit exists tags the previous
+commit, and `publish.yml` then refuses a tag that disagrees with `__version__`. That is how v0.5.0 failed.
 
-**`__version__` never moves in an ordinary pull request.** It is bumped once, in the release commit.
+If a release reached GitHub but not PyPI, rerun the upload on its tag:
+
+```bash
+gh workflow run publish.yml --ref vX.Y.Z
+```
+
+**`__version__` never moves in an ordinary pull request.** Only the bump pull request changes it.
 Bumping it per-change would conflict on every parallel branch, and the tag check in `publish.yml` means a
 half-bumped `main` fails the release rather than shipping the wrong number.
 

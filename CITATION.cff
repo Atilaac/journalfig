@@ -8,6 +8,7 @@ authors:
   - family-names: Atila
     given-names: Achraf
     email: achraf.atila@bam.de
+    affiliation: "Bundesanstalt für Materialforschung und -prüfung (BAM)"
     # Add your ORCID here to make the citation resolvable:
     orcid: "https://orcid.org/0000-0003-4148-5908"
 repository-code: "https://github.com/Atilaac/journalfig"
@@ -15,7 +16,10 @@ url: "https://github.com/Atilaac/journalfig"
 license: MIT
 version: 0.5.1
 date-released: 2026-08-24
-# doi:                        # add the Zenodo DOI once the repository is archived
+# Zenodo archives every published GitHub release through its GitHub integration and reads this file
+# for the record's metadata. Once the first release is archived, uncomment this with the *concept* DOI
+# (the one that resolves to the latest version), not a per-version DOI, so it never needs bumping.
+# doi: 10.5281/zenodo.XXXXXXX
 keywords:
   - matplotlib
   - scientific visualization

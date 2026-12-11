@@ -11,7 +11,8 @@ name: Version Bump
 #   3. It writes that number into every file that carries one (scripts/set_version.py) and opens a
 #      bump pull request.
 #   4. Merging the bump pull request tags v<version> on main and publishes the draft release.
-#   5. Publishing fires publish.yml, which builds, smoke-tests the wheel and uploads to PyPI.
+#   5. The same job then dispatches publish.yml on the tag, which builds, smoke-tests the wheel and
+#      uploads to PyPI. Publishing the release also archives it on Zenodo, which mints a DOI for it.
 #
 # The two human gates are applying the `release` label and merging the bump pull request. Publishing is
 # deliberately NOT one of them any more: when it was, publishing the draft before the bump merged created
@@ -193,6 +194,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: write # to dispatch publish.yml; see the last step
     steps:
       - uses: actions/checkout@v4
         with:
@@ -226,3 +228,16 @@ jobs:
           # make GitHub create the tag itself at whatever main happens to be, which is precisely the
           # mistake this whole step exists to prevent.
           gh release edit "v$VERSION" --draft=false --latest --verify-tag
+
+      - name: Start publish.yml on the tag
+        # Publishing the release above does NOT fire publish.yml's `release: published` trigger: GitHub
+        # never starts a workflow from an event caused by GITHUB_TOKEN, to prevent recursive runs. That
+        # is how v0.5.1 was released on GitHub but never reached PyPI. workflow_dispatch is the one event
+        # GITHUB_TOKEN is allowed to start, so the run is requested explicitly, on the tag, which makes
+        # publish.yml check out the tagged commit and verify it against __version__.
+        #
+        # Zenodo is unaffected by this: its GitHub integration is a webhook, not a workflow, and webhooks
+        # are delivered for GITHUB_TOKEN events like any other.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run publish.yml --repo "${{ github.repository }}" --ref "v$VERSION"
