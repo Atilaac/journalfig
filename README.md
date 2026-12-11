@@ -4,6 +4,7 @@
 [![PyPI](https://img.shields.io/pypi/v/journalfig.svg)](https://pypi.org/project/journalfig/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Docs](https://img.shields.io/badge/docs-atilaac.github.io%2Fjournalfig-2b8cc4.svg)](https://atilaac.github.io/journalfig/)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25106535.svg)](https://doi.org/10.5281/zenodo.25106535)
 
 <p align="center">
   <picture>
@@ -35,12 +36,12 @@ Re-run for each environment you want it in.
 ```python
 import journalfig as jf
 
-jf.use("elsevier")                                     # or "nature", "aps", "PRB", "Acta Materialia"
-fig, ax = jf.subplots("elsevier", width="single")      # exact 90 mm, no figsize boilerplate
+jf.use("elsevier")  # or "nature", "aps", "PRB", "Acta Materialia"
+fig, ax = jf.subplots("elsevier", width="single")  # exact 90 mm, no figsize boilerplate
 ax.plot(q, sq, label=r"$S(q)$")
-ax.set_xlabel(r"$q$ (Å$^{-1}$)")                       # APS wants units in parentheses
+ax.set_xlabel(r"$q$ (Å$^{-1}$)")  # APS wants units in parentheses
 ax.legend()
-jf.save(fig, "fig_structure_factor")                   # writes .pdf + .svg + .png
+jf.save(fig, "fig_structure_factor")  # writes .pdf + .svg + .png
 ```
 
 Use `jf.subplots(journal, nrows, ncols, width=...)` and `jf.figure(journal, width)` rather than
@@ -49,17 +50,18 @@ Use `jf.subplots(journal, nrows, ncols, width=...)` and `jf.figure(journal, widt
 Other entry points:
 
 ```python
-jf.use("aps", usetex=True)          # real LaTeX instead of mathtext (APS needs matplotlib >= 3.10, see below)
-jf.use("elsevier", base_size=9)     # scale the whole theme up
-with jf.context("nature"): ...      # temporary; restores previous rcParams
-jf.mosaic(journal, "AAB\nCCB")      # panels of different sizes, see below
-jf.gridspec(journal, 2, 3)          # the same, as a grid you place panels on yourself
-jf.panel_labels(axs)                # a, b, c for Nature; (a), (b), (c) for APS/Elsevier
-jf.label_lines(ax)                  # name each curve at its end, instead of a legend box
-jf.check(fig)                       # report violations without saving
-jf.fonts()                          # which typeface this machine will really draw with
-jf.source("aps")                    # the publisher document behind the numbers, and when it was checked
-plt.style.use("nature")             # works after `import journalfig`
+jf.use("aps", usetex=True)  # real LaTeX instead of mathtext (APS needs matplotlib >= 3.10, see below)
+jf.use("elsevier", base_size=9)  # scale the whole theme up
+with jf.context("nature"):
+    ...  # temporary; restores previous rcParams
+jf.mosaic(journal, "AAB\nCCB")  # panels of different sizes, see below
+jf.gridspec(journal, 2, 3)  # the same, as a grid you place panels on yourself
+jf.panel_labels(axs)  # a, b, c for Nature; (a), (b), (c) for APS/Elsevier
+jf.label_lines(ax)  # name each curve at its end, instead of a legend box
+jf.check(fig)  # report violations without saving
+jf.fonts()  # which typeface this machine will really draw with
+jf.source("aps")  # the publisher document behind the numbers, and when it was checked
+plt.style.use("nature")  # works after `import journalfig`
 ```
 
 `jf.save` reports the size it wrote through the `journalfig` logger at INFO level rather than printing, so
@@ -68,6 +70,7 @@ it stays quiet inside a pipeline. Raise that one logger to see it — a blanket
 
 ```python
 import logging
+
 logging.basicConfig(format="%(message)s")
 logging.getLogger("journalfig").setLevel(logging.INFO)
 ```
@@ -87,15 +90,18 @@ columns and rows are relative to each other, so panels need not be multiples of 
 
 ```python
 fig, panels = jf.mosaic(
-    "nature", "AAB\n"      # a big map on the left, spanning two rows and two columns,
-              "AAC\n"      # two small panels stacked beside it,
-              "DDD",       # and a wide strip underneath
-    width="double", ratio=0.72,
-    width_ratios=[1, 1, 1.15], height_ratios=[1, 1, 0.85],
+    "nature",
+    "AAB\n"  # a big map on the left, spanning two rows and two columns,
+    "AAC\n"  # two small panels stacked beside it,
+    "DDD",  # and a wide strip underneath
+    width="double",
+    ratio=0.72,
+    width_ratios=[1, 1, 1.15],
+    height_ratios=[1, 1, 0.85],
 )
 panels["A"].imshow(density)
 panels["D"].plot(r, gr)
-jf.panel_labels(panels)            # a, b, c, d in reading order — pass labels=list(panels) for A, B, C, D
+jf.panel_labels(panels)  # a, b, c, d in reading order — pass labels=list(panels) for A, B, C, D
 ```
 
 `panels` maps each name to its axes, in the order the names first appear reading left to right, top
@@ -281,7 +287,20 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for what a change needs, particularly for
 ## Citing
 
 If this package contributed to a published figure, cite it via [CITATION.cff](CITATION.cff) — GitHub's
-"Cite this repository" button renders it as BibTeX.
+"Cite this repository" button renders it as BibTeX. Every release is archived on Zenodo:
+[10.5281/zenodo.25106535](https://doi.org/10.5281/zenodo.25106535) always resolves to the latest version,
+and each version's record lists its own DOI for citing the exact release you used.
+
+```bibtex
+@software{atila_journalfig,
+  author    = {Atila, Achraf},
+  title     = {journalfig: publication-ready matplotlib themes for twelve scientific publishers},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25106535},
+  url       = {https://doi.org/10.5281/zenodo.25106535}
+}
+```
 
 ## Sources
 

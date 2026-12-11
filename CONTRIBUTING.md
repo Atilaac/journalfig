@@ -239,5 +239,7 @@ gh workflow run publish.yml --ref vX.Y.Z
 Bumping it per-change would conflict on every parallel branch, and the tag check in `publish.yml` means a
 half-bumped `main` fails the release rather than shipping the wrong number.
 
-`packaging/journalfigs/` carries its own hard-coded version and is released separately. Bump it only when
-the alias package itself changes — not when `journalfig.__version__` moves.
+`packaging/journalfigs/` is the alias package. Its version tracks `journalfig`'s: the bump pull request
+rewrites it along with everything else, and `tests/test_version_consistency.py` fails if the two disagree.
+It is not uploaded by `publish.yml`; build and release it by hand (`cd packaging/journalfigs && python -m
+build`) when the alias itself needs a new upload.
