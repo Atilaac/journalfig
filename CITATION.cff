@@ -14,8 +14,8 @@ authors:
 repository-code: "https://github.com/Atilaac/journalfig"
 url: "https://github.com/Atilaac/journalfig"
 license: MIT
-version: 0.5.1
-date-released: 2026-08-24
+version: 0.5.2
+date-released: 2026-12-11
 # Zenodo archives every published GitHub release through its GitHub integration and reads this file
 # for the record's metadata. Once the first release is archived, uncomment this with the *concept* DOI
 # (the one that resolves to the latest version), not a per-version DOI, so it never needs bumping.
