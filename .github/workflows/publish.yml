@@ -2,8 +2,10 @@ name: Publish
 
 # Ships a release to PyPI. Triggered by *publishing* a GitHub Release, not by pushing a tag: the tag is
 # created by version-bump.yml the moment the bump pull request merges, and a tag alone should not be
-# able to publish. Publishing the draft is the human gate, and it is the last reversible moment -- a
-# PyPI upload cannot be replaced, only yanked.
+# able to publish. When version-bump.yml publishes the release itself, the release event cannot start
+# this workflow (GITHUB_TOKEN events never start workflows), so it dispatches this one on the tag
+# instead -- a dispatched run whose ref is a tag is treated exactly like a release run below. A PyPI
+# upload cannot be replaced, only yanked; the last human gate is merging the bump pull request.
 #
 # Authentication is PyPI Trusted Publishing (OIDC) -- no API token is stored in this repository.
 # Configured once at https://pypi.org/manage/account/publishing/ with:
@@ -46,7 +48,7 @@ jobs:
         # never applies there and the <img> fallback is what renders. That is fine -- logo.svg carries its
         # own prefers-color-scheme query, which browsers honour for SVG loaded through <img>.
         env:
-          REF: ${{ github.event.release.tag_name || 'main' }}
+          REF: ${{ github.event.release.tag_name || (github.ref_type == 'tag' && github.ref_name) || 'main' }}
         run: |
           python - <<'PY'
           import os, pathlib, re
@@ -70,9 +72,9 @@ jobs:
       - run: twine check dist/*
 
       - name: Verify the tag matches the packaged version
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' || github.ref_type == 'tag'
         env:
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ github.event.release.tag_name || github.ref_name }}
         run: |
           python - <<'PY'
           import os, pathlib, re, sys

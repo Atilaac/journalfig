@@ -60,7 +60,9 @@ docs = ["mkdocs>=1.6", "mkdocs-material>=9", "mkdocstrings[python]>=0.25", "mkdo
 examples = ["cmcrameri>=1.9"]
 dev = [
     "journalfig[test,docs,examples]",
-    "ruff>=0.4",
+    # Pinned, and kept equal to the ruff-pre-commit rev in .pre-commit-config.yaml: `preview = true`
+    # below means a new ruff release can add rules, which failed CI on an unrelated change at 0.17.
+    "ruff==0.17.7",
     "mypy>=1.11",
     "pre-commit>=3",
 ]
