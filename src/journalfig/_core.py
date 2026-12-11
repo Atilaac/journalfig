@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import logging
 import warnings
-from collections.abc import Hashable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Generator, Hashable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from math import isfinite, sqrt
@@ -219,7 +219,7 @@ def use(journal: str, *, usetex: bool = False, base_size: float | None = None) -
 
 
 @contextmanager
-def context(journal: str, **kwargs: Any) -> Iterator[None]:
+def context(journal: str, **kwargs: Any) -> Generator[None, None, None]:
     """Apply a theme temporarily, restoring the previous rcParams on exit.
 
     Args:
