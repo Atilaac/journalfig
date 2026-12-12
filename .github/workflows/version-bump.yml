@@ -198,18 +198,42 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          # The merge commit itself, not whatever main is now. A re-run replays the same event, so it
+          # checks out the same commit as the first attempt, even if main has moved on in between --
+          # which is what lets the tag step below recognise its own earlier tag.
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
 
       - name: Tag the merged bump commit
+        # Safe to re-run. v0.5.3 failed on a transient HTTP 500 in the publish step *after* this step had
+        # pushed the tag, and "Re-run failed jobs" could not recover it because the push was rejected as
+        # the tag already existed. So an existing tag is accepted when it already names this commit, and
+        # is still an error when it names any other: that would be a release of different code.
         run: |
           set -euo pipefail
           VERSION=$(grep -oP '__version__ = "\K[^"]+' src/journalfig/__init__.py)
-          echo "Tagging v$VERSION"
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git tag -a "v$VERSION" -m "v$VERSION"
-          git push origin "v$VERSION"
+          TAG="v$VERSION"
+          HEAD_SHA=$(git rev-parse HEAD)
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+          # An annotated tag lists twice: the tag object, and the commit it points at as "<tag>^{}".
+          # Compare the commit. The bare line is the fallback for a lightweight tag someone pushed by hand.
+          # Both patterns are needed: asked for "refs/tags/$TAG" alone, ls-remote omits the ^{} line.
+          REMOTE=$(git ls-remote --tags origin "refs/tags/$TAG" "refs/tags/$TAG^{}")
+          TAGGED=$(awk -v ref="refs/tags/$TAG^{}" '$2 == ref {print $1}' <<<"$REMOTE")
+          [ -n "$TAGGED" ] || TAGGED=$(awk -v ref="refs/tags/$TAG" '$2 == ref {print $1}' <<<"$REMOTE")
+
+          if [ -z "$TAGGED" ]; then
+            echo "Tagging $TAG at $HEAD_SHA"
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git tag -a "$TAG" -m "$TAG"
+            git push origin "$TAG"
+          elif [ "$TAGGED" = "$HEAD_SHA" ]; then
+            echo "$TAG already names $HEAD_SHA -- a re-run of this job; leaving it as it is"
+          else
+            echo "::error::$TAG already exists at $TAGGED, not at the merged bump commit $HEAD_SHA"
+            exit 1
+          fi
 
       - name: Publish the draft release, which ships it to PyPI
         # Publishing is what fires publish.yml, and doing it here rather than by hand is what removes the
